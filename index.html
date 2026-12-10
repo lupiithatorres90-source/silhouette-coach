@@ -437,12 +437,15 @@
     const STORAGE_KEY = "silhouette_coach_state_v1";
     const SESSION_KEY = "silhouette_coach_session_v1";
 
-      const CLOUD_CONFIG = {
+         const SCRIPT_ID = "AKfycbxlPs1w2ZzF92jPSm90hrZuO-tAlXIY7BOPN7SR-5eHSgVcAOihDvSOgSeaJWZ5_sA-";
+
+    const CLOUD_CONFIG = {
       enabled: true,
-      endpointUrl: "https://" + "https://google.com",
+      endpointUrl: `https://google.com{SCRIPT_ID}/exec`,
       apiKey: "",
       syncIntervalMs: 12000
     };
+
 
     const DEFAULT_STATE = {
       coachPin: "1234",
@@ -1150,14 +1153,15 @@
       const clean = (url || "").trim();
       if (!clean) return "";
 
-           const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+              const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
       if (ytMatch && ytMatch[1]) {
-        const embedUrl = "https://" + "https://youtube.com" + ytMatch[1];
         return `
           <div class="media-preview">
-            <iframe src="${embedUrl}" allowfullscreen loading="lazy"></iframe>
+            <iframe src="https://youtube.com{ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
           </div>
         `;
+      }
+
       }
 
 
