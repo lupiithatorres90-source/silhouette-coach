@@ -1166,10 +1166,10 @@
           </div>})
 
       if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
-        return `
+        return `(
           <div class="media-preview">
             <video src="${escapeAttr(clean)}" controls playsinline preload="metadata"></video>
-          </div>;
+          </div>;);
         `;
       }
 
