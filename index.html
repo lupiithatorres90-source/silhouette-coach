@@ -1161,17 +1161,7 @@
       if (ytMatch && ytMatch[1]) {
         const ytHost = ["www", "youtube", "com"].join(".");
         return (`
-          <div class="media-preview">
-            <iframe src="${window.location.protocol}//${ytHost}/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
-          </div>})
-
-      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
-        return `(
-          <div class="media-preview">
-            <video src="${escapeAttr(clean)}" controls playsinline preload="metadata"></video>
-          </div>;);
-        `;
-      }
+       
 
       const isImage =
         /\.(jpg|jpeg|png|gif|webp|avif|svg)(\?.*)?$/i.test(clean) ||
