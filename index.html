@@ -1160,10 +1160,10 @@
       const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
       if (ytMatch && ytMatch[1]) {
         const ytHost = ["www", "youtube", "com"].join(".");
-        return `
+        return (`
           <div class="media-preview">
             <iframe src="${window.location.protocol}//${ytHost}/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
-          </div>}
+          </div>})
         `;
 
 
