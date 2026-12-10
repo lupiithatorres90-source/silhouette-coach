@@ -430,7 +430,6 @@
       <button class="small danger" onclick="resetRestTimer()">Reiniciar</button>
     </div>
   </div>
-
   <script>
     // =========================================================================
     // 1. CONFIGURACIÓN DE NUBE (LISTA PARA ENLAZAR) + RESPALDO LOCAL
@@ -438,12 +437,11 @@
     const STORAGE_KEY = "silhouette_coach_state_v1";
     const SESSION_KEY = "silhouette_coach_session_v1";
 
-    // Endpoint de nube (Google Apps Script / Firebase / REST)
     const CLOUD_CONFIG = {
       enabled: true,
-      endpointUrl: "https://script.google.com/macros/s/AKfycbxlPs1w2ZzF92jPSm90hrZuO-tAlXIY7BOPN7SR-5eHSgVcAOihDvSOgSeaJWZ5_sA-/exec",
+      endpointUrl: "https://google.com",
       apiKey: "",
-      syncIntervalMs: 12000 // Revisa cambios cada 12 segundos cuando está en línea
+      syncIntervalMs: 12000
     };
 
     const DEFAULT_STATE = {
@@ -512,7 +510,6 @@
     let selectedCoachStudentId = appState.students[0]?.id || "";
     let syncTimerId = null;
 
-    // Estado del cronómetro de descanso
     let timerDurationSec = 90;
     let timerRemainingSec = 90;
     let timerIntervalId = null;
@@ -563,7 +560,7 @@
     }
 
     // =========================================================================
-    // 2. CONECTOR NUBE (LISTO PARA ENLAZAR TU API / BASE DE DATOS)
+    // 2. CONECTOR NUBE (REPARADO Y BLINDADO)
     // =========================================================================
     async function pushToCloud() {
       if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.endpointUrl) return;
@@ -571,44 +568,42 @@
         setSyncStatus("Sincronizando cambios a la nube...");
         const res = await fetch(CLOUD_CONFIG.endpointUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-            ...(CLOUD_CONFIG.apiKey ? { "x-api-key": CLOUD_CONFIG.apiKey } : {})
-          },
-          body: JSON.stringify({ action: "saveState", payload: appState })
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(appState)
         });
-        if (!res.ok) throw new Error("Respuesta HTTP " + res.status);
-        setSyncStatus("Nube sincronizada · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+        const rawText = await res.text();
+        const cleanText = rawText.replace(/[\u0000-\u001F]+/g, " ");
+        const data = JSON.parse(cleanText);
+        if (data && data.ok !== false) {
+          setSyncStatus("Sincronizado con la nube");
+        } else {
+          setSyncStatus("Guardado local (revisar nube)");
+        }
       } catch (err) {
-        console.warn("No se pudo subir a la nube; queda respaldado localmente:", err);
-        setSyncStatus("Respaldo local activo (sin conexión nube)");
+        console.warn("Error al subir a la nube:", err);
+        setSyncStatus("Respaldo local activo");
       }
     }
 
     async function pullFromCloud() {
-      if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.endpointUrl) {
-        setSyncStatus("Modo local activo · Listo para enlazar nube");
-        return;
-      }
+      if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.endpointUrl) return;
       try {
-        const separator = CLOUD_CONFIG.endpointUrl.includes("?") ? "&" : "?";
-        const url = `${CLOUD_CONFIG.endpointUrl}${separator}action=getState&_t=${Date.now()}`;
-        const res = await fetch(url, {
-          headers: CLOUD_CONFIG.apiKey ? { "x-api-key": CLOUD_CONFIG.apiKey } : {}
-        });
-        if (!res.ok) throw new Error("Respuesta HTTP " + res.status);
-        const data = await res.json();
-        const remoteState = data?.payload || data;
+        const res = await fetch(CLOUD_CONFIG.endpointUrl);
+        const rawText = await res.text();
+        const cleanText = rawText.replace(/[\u0000-\u001F]+/g, " ");
+        const remoteState = JSON.parse(cleanText);
 
-        if (remoteState && typeof remoteState.updatedAt === "number" && remoteState.updatedAt > (appState.updatedAt || 0)) {
+        if (remoteState && remoteState.updatedAt && remoteState.updatedAt > appState.updatedAt) {
           appState = {
             ...structuredClone(DEFAULT_STATE),
-            ...remoteState
+            ...remoteState,
+            library: Array.isArray(remoteState.library) ? remoteState.library : appState.library,
+            students: Array.isArray(remoteState.students) ? remoteState.students : appState.students
           };
           saveLocalState(false);
           refreshActiveViews();
         }
-        setSyncStatus("En línea · Actualizado " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+        setSyncStatus("Conectado a la nube");
       } catch (err) {
         console.warn("Error al consultar nube:", err);
         setSyncStatus("Respaldo local activo");
@@ -819,7 +814,6 @@
         `;
       }).join("");
     }
-
     function toggleStudentSet(studentId, dayIdx, exIdx, setIdx, restSec) {
       const student = appState.students.find((s) => s.id === studentId);
       if (!student) return;
@@ -1007,7 +1001,6 @@
         ${daysHtml}
       `;
     }
-
     function updateStudentGoal(studentId) {
       const student = appState.students.find((s) => s.id === studentId);
       if (!student) return;
@@ -1089,7 +1082,7 @@
     }
 
     // =========================================================================
-    // 7. BIBLIOTECA DE EJERCICIOS Y MULTIMEDIA
+    // 7. BIBLIOTECA DE EJERCICIOS Y MULTIMEDIA (CORREGIDO)
     // =========================================================================
     function addExerciseToLibrary() {
       const name = (document.getElementById("libName").value || "").trim();
@@ -1161,7 +1154,7 @@
       if (ytMatch && ytMatch[1]) {
         return `
           <div class="media-preview">
-            <iframe src="https://www.youtube.com/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
+            <iframe src="https://youtube.com{ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
           </div>
         `;
       }
@@ -1174,9 +1167,23 @@
         `;
       }
 
+      const isImage =
+        /\.(jpg|jpeg|png|gif|webp|avif|svg)(\?.*)?$/i.test(clean) ||
+        /fitwill\.app\/api\/image|encrypted-tbn0\.gstatic\.com|bing\.com\/th\/id|s3\.amazonaws\.com/i.test(clean);
+
+      if (isImage) {
+        return `
+          <div class="media-preview">
+            <img src="${escapeAttr(clean)}" alt="Demostración del ejercicio" loading="lazy" />
+          </div>
+        `;
+      }
+
       return `
-        <div class="media-preview">
-          <img src="${escapeAttr(clean)}" alt="Demostración del ejercicio" loading="lazy" />
+        <div style="margin-top: 10px;">
+          <a href="${escapeAttr(clean)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: var(--primary-soft); color: var(--primary-dark); padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none;">
+            Ver demostración del ejercicio ↗
+          </a>
         </div>
       `;
     }
