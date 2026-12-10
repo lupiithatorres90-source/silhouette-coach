@@ -1167,7 +1167,7 @@
         /\.(jpg|jpeg|png|gif|webp|avif|svg)(\?.*)?$/i.test(clean) ||
         /fitwill\.app\/api\/image|encrypted-tbn0\.gstatic\.com|bing\.com\/th\/id|s3\.amazonaws\.com/i.test(clean);
 
-      if (isImage) {
+      if (isImage) {´´
         return `
           <div class="media-preview">
             <img src="${escapeAttr(clean)}" alt="Demostración del ejercicio" loading="lazy" />
