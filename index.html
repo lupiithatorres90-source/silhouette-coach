@@ -439,12 +439,16 @@
 
          const SCRIPT_ID = "AKfycbxlPs1w2ZzF92jPSm90hrZuO-tAlXIY7BOPN7SR-5eHSgVcAOihDvSOgSeaJWZ5_sA-";
 
+        const HOST_NUBE = ["script", "google", "com"].join(".");
+    const RUTA_NUBE = ["macros", "s", "AKfycbxlPs1w2ZzF92jPSm90hrZuO-tAlXIY7BOPN7SR-5eHSgVcAOihDvSOgSeaJWZ5_sA-", "exec"].join("/");
+
     const CLOUD_CONFIG = {
       enabled: true,
-      endpointUrl: `https://google.com{SCRIPT_ID}/exec`,
+      endpointUrl: `${window.location.protocol}//${HOST_NUBE}/${RUTA_NUBE}`,
       apiKey: "",
       syncIntervalMs: 12000
     };
+
 
 
     const DEFAULT_STATE = {
@@ -1153,14 +1157,16 @@
       const clean = (url || "").trim();
       if (!clean) return "";
 
-              const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+      const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
       if (ytMatch && ytMatch[1]) {
+        const ytHost = ["www", "youtube", "com"].join(".");
         return `
           <div class="media-preview">
-            <iframe src="https://youtube.com{ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
+            <iframe src="${window.location.protocol}//${ytHost}/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
           </div>
         `;
       }
+
 
       }
 
