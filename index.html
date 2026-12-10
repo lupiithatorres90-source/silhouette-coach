@@ -1165,12 +1165,11 @@
             <iframe src="${window.location.protocol}//${ytHost}/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
           </div>})
 
-
       if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
-        return `
+        return (`
           <div class="media-preview">
             <video src="${escapeAttr(clean)}" controls playsinline preload="metadata"></video>
-          </div>
+          </div>);
         `;
       }
 
