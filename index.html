@@ -1153,11 +1153,7 @@
       `).join("");
     }
 
-    function renderMediaPreview(url) {
-      const clean = (url || "").trim();
-      if (!clean) return "";
-
-      function renderMediaPreview(url) {
+     function renderMediaPreview(url) {
       const clean = (url || "").trim();
       if (!clean) return "";
 
@@ -1170,6 +1166,7 @@
           </div>
         `;
       }
+
 
       if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
         return `
