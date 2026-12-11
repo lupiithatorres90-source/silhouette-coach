@@ -601,16 +601,16 @@
         const remoteState = JSON.parse(cleanText);
 
         if (remoteState && (Array.isArray(remoteState.library) || Array.isArray(remoteState.students))) {
-          const prevCount = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
+          const prevHash = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
           appState = {
             ...structuredClone(DEFAULT_STATE),
             ...remoteState,
             library: Array.isArray(remoteState.library) ? remoteState.library : appState.library,
             students: Array.isArray(remoteState.students) ? remoteState.students : appState.students
           };
-          const nextCount = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
+          const nextHash = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
           saveLocalState(false);
-          if (prevCount !== nextCount) {
+          if (prevHash !== nextHash) {
             refreshActiveViews();
           }
         }
