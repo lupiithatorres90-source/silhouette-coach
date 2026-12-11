@@ -592,7 +592,7 @@
       }
     }
 
-    async function pullFromCloud() {
+        async function pullFromCloud() {
       if (!CLOUD_CONFIG.enabled || !CLOUD_CONFIG.endpointUrl) return;
       try {
         const res = await fetch(CLOUD_CONFIG.endpointUrl);
@@ -600,15 +600,19 @@
         const cleanText = rawText.replace(/[\u0000-\u001F]+/g, " ");
         const remoteState = JSON.parse(cleanText);
 
-        if (remoteState && remoteState.updatedAt && remoteState.updatedAt > appState.updatedAt) {
+        if (remoteState && (Array.isArray(remoteState.library) || Array.isArray(remoteState.students))) {
+          const prevCount = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
           appState = {
             ...structuredClone(DEFAULT_STATE),
             ...remoteState,
             library: Array.isArray(remoteState.library) ? remoteState.library : appState.library,
             students: Array.isArray(remoteState.students) ? remoteState.students : appState.students
           };
+          const nextCount = `${appState.students.length}-${appState.library.length}-${appState.updatedAt}`;
           saveLocalState(false);
-          refreshActiveViews();
+          if (prevCount !== nextCount) {
+            refreshActiveViews();
+          }
         }
         setSyncStatus("Conectado a la nube");
       } catch (err) {
