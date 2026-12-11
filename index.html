@@ -409,13 +409,18 @@
           </div>
         </div>
 
-        <div class="card">
+               <div class="card">
           <h3>Ejercicios guardados</h3>
+          <input
+            id="libSearchInput"
+            type="search"
+            placeholder="🔍 Buscar ejercicio por nombre o grupo muscular..."
+            oninput="renderLibraryList()"
+            style="margin-bottom: 12px;"
+          />
           <div id="libraryListContainer"></div>
         </div>
-      </div>
-    </div>
-  </div>
+
 
   <div class="timer-bar">
     <div>
@@ -929,6 +934,12 @@
         return;
       }
 
+      appState.templates = Array.isArray(appState.templates) ? appState.templates : [];
+
+      const templatesOptionsHtml = appState.templates.map((tpl) => `
+        <option value="${tpl.id}">${escapeHtml(tpl.name)} (${tpl.days?.length || 0} días)</option>
+      `).join("");
+
       const libOptionsHtml = appState.library.map((ex) => `
         <option value="${ex.id}">${escapeHtml(ex.name)}${ex.group ? ` (${escapeHtml(ex.group)})` : ""}</option>
       `).join("");
@@ -938,14 +949,26 @@
           const libEx = appState.library.find((e) => e.id === item.exerciseId);
           return `
             <div class="exercise-item">
-              <div class="row" style="justify-content: space-between;">
-                <div>
-                  <strong>${escapeHtml(libEx ? libEx.name : "Ejercicio")}</strong>
-                  <div class="muted" style="font-size: 0.82rem;">
-                    ${Number(item.sets) || 3} series · ${escapeHtml(String(item.reps || "10-12"))} reps · Descanso ${Number(item.restSec) || 90}s
-                  </div>
-                </div>
+              <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+                <strong>${escapeHtml(libEx ? libEx.name : "Ejercicio")}</strong>
                 <button type="button" class="small danger" onclick="removeExerciseFromDay('${student.id}', ${dayIdx}, ${exIdx})">Quitar</button>
+              </div>
+              <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px;">
+                <div>
+                  <label style="margin-top: 0; font-size: 0.76rem;">Series</label>
+                  <input type="number" min="1" max="12" value="${Number(item.sets) || 3}"
+                    onchange="updateAssignedExercise('${student.id}', ${dayIdx}, ${exIdx}, 'sets', this.value)" />
+                </div>
+                <div>
+                  <label style="margin-top: 0; font-size: 0.76rem;">Repeticiones</label>
+                  <input type="text" value="${escapeAttr(String(item.reps || "10-12"))}"
+                    onchange="updateAssignedExercise('${student.id}', ${dayIdx}, ${exIdx}, 'reps', this.value)" />
+                </div>
+                <div>
+                  <label style="margin-top: 0; font-size: 0.76rem;">Descanso (seg)</label>
+                  <input type="number" min="10" max="600" step="5" value="${Number(item.restSec) || 90}"
+                    onchange="updateAssignedExercise('${student.id}', ${dayIdx}, ${exIdx}, 'restSec', this.value)" />
+                </div>
               </div>
             </div>
           `;
@@ -960,28 +983,33 @@
 
             ${exRowsHtml || `<p class="muted" style="margin-top: 8px;">Aún no hay ejercicios asignados a este día.</p>`}
 
-            <div class="grid-2" style="margin-top: 12px;">
-              <div>
-                <label>Ejercicio de biblioteca</label>
-                <select id="assign-ex-${dayIdx}">
-                  ${libOptionsHtml || `<option value="">Agrega ejercicios en Biblioteca primero</option>`}
-                </select>
+            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border);">
+              <label style="margin-top: 0;">Buscar y agregar ejercicio</label>
+              <input type="search" placeholder="🔍 Filtrar ejercicio por nombre o músculo..."
+                oninput="filterAssignSelect(${dayIdx}, this.value)" style="margin-bottom: 8px;" />
+              <div class="grid-2">
+                <div>
+                  <label>Ejercicio</label>
+                  <select id="assign-ex-${dayIdx}">
+                    ${libOptionsHtml || `<option value="">Agrega ejercicios en Biblioteca primero</option>`}
+                  </select>
+                </div>
+                <div>
+                  <label>Series</label>
+                  <input id="assign-sets-${dayIdx}" type="number" min="1" max="12" value="3" />
+                </div>
+                <div>
+                  <label>Repeticiones / tiempo</label>
+                  <input id="assign-reps-${dayIdx}" type="text" value="10-12" placeholder="Ej. 12 o 30 seg" />
+                </div>
+                <div>
+                  <label>Descanso (seg)</label>
+                  <input id="assign-rest-${dayIdx}" type="number" min="10" max="600" step="5" value="90" />
+                </div>
               </div>
-              <div>
-                <label>Series</label>
-                <input id="assign-sets-${dayIdx}" type="number" min="1" max="12" value="3" />
+              <div class="row" style="margin-top: 10px;">
+                <button type="button" class="small secondary" onclick="addExerciseToDay('${student.id}', ${dayIdx})">+ Asignar ejercicio al día</button>
               </div>
-              <div>
-                <label>Repeticiones / tiempo</label>
-                <input id="assign-reps-${dayIdx}" type="text" value="10-12" placeholder="Ej. 12 o 30 seg" />
-              </div>
-              <div>
-                <label>Descanso (seg)</label>
-                <input id="assign-rest-${dayIdx}" type="number" min="10" max="600" step="5" value="90" />
-              </div>
-            </div>
-            <div class="row" style="margin-top: 10px;">
-              <button type="button" class="small secondary" onclick="addExerciseToDay('${student.id}', ${dayIdx})">+ Asignar ejercicio al día</button>
             </div>
           </div>
         `;
@@ -1001,6 +1029,23 @@
           <div class="row">
             <input id="editStudentGoal" type="text" value="${escapeAttr(student.goal || "")}" style="flex: 1;" />
             <button type="button" class="small" onclick="updateStudentGoal('${student.id}')">Guardar objetivo</button>
+          </div>
+
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+            <label style="margin-top: 0;">Plantillas de rutina (guardar o cargar)</label>
+            <div class="row" style="margin-bottom: 8px;">
+              <input id="newTemplateName" type="text" placeholder="Nombre para guardar esta rutina (Ej. Glúteo 3 días)" style="flex: 1; min-width: 200px;" />
+              <button type="button" class="small secondary" onclick="saveRoutineAsTemplate('${student.id}')">Guardar como plantilla</button>
+            </div>
+            ${appState.templates.length > 0 ? `
+              <div class="row">
+                <select id="applyTemplateSelect" style="flex: 1; min-width: 200px;">
+                  ${templatesOptionsHtml}
+                </select>
+                <button type="button" class="small" onclick="applyTemplateToStudent('${student.id}')">Aplicar plantilla</button>
+                <button type="button" class="small danger" onclick="deleteSelectedTemplate()">Borrar</button>
+              </div>
+            ` : `<p class="muted" style="font-size: 0.8rem;">Aún no tienes plantillas guardadas. Arma una rutina y guárdala arriba.</p>`}
           </div>
         </div>
 
@@ -1091,6 +1136,110 @@
       saveStateAndSync("Ejercicio retirado");
       renderCoachSelectedStudent();
     }
+        function updateAssignedExercise(studentId, dayIdx, exIdx, field, rawValue) {
+      const student = appState.students.find((s) => s.id === studentId);
+      const ex = student?.days?.[dayIdx]?.exercises?.[exIdx];
+      if (!ex) return;
+
+      if (field === "sets") {
+        const newSets = Math.max(1, Math.min(12, Number(rawValue) || 3));
+        ex.sets = newSets;
+        ex.completedSets = Array.from({ length: newSets }, (_, i) => Boolean(ex.completedSets?.[i]));
+      } else if (field === "reps") {
+        ex.reps = (rawValue || "").trim() || "10-12";
+      } else if (field === "restSec") {
+        ex.restSec = Math.max(10, Math.min(600, Number(rawValue) || 90));
+      }
+
+      saveStateAndSync("Ejercicio actualizado");
+    }
+
+    function filterAssignSelect(dayIdx, query) {
+      const select = document.getElementById(`assign-ex-${dayIdx}`);
+      if (!select) return;
+      const q = (query || "").trim().toLowerCase();
+      const filtered = appState.library.filter((ex) =>
+        (ex.name || "").toLowerCase().includes(q) ||
+        (ex.group || "").toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        select.innerHTML = `<option value="">Sin coincidencias para "${escapeHtml(query)}"</option>`;
+        return;
+      }
+
+      select.innerHTML = filtered.map((ex) => `
+        <option value="${ex.id}">${escapeHtml(ex.name)}${ex.group ? ` (${escapeHtml(ex.group)})` : ""}</option>
+      `).join("");
+    }
+
+    function saveRoutineAsTemplate(studentId) {
+      const student = appState.students.find((s) => s.id === studentId);
+      if (!student || !student.days || student.days.length === 0) {
+        alert("Esta alumna aún no tiene días de rutina para guardar.");
+        return;
+      }
+      const nameInput = document.getElementById("newTemplateName");
+      const name = (nameInput?.value || "").trim();
+      if (!name) {
+        alert("Escribe un nombre para identificar la plantilla.");
+        return;
+      }
+
+      const clonedDays = structuredClone(student.days).map((day) => ({
+        ...day,
+        id: "day-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        exercises: (day.exercises || []).map((ex) => ({
+          ...ex,
+          uid: "assign-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          completedSets: Array.from({ length: Math.max(1, Number(ex.sets) || 3) }, () => false)
+        }))
+      }));
+
+      appState.templates = Array.isArray(appState.templates) ? appState.templates : [];
+      appState.templates.unshift({
+        id: "tpl-" + Date.now(),
+        name,
+        days: clonedDays
+      });
+
+      saveStateAndSync("Plantilla de rutina guardada");
+      renderCoachSelectedStudent();
+    }
+
+    function applyTemplateToStudent(studentId) {
+      const student = appState.students.find((s) => s.id === studentId);
+      const tplId = document.getElementById("applyTemplateSelect")?.value;
+      const tpl = (appState.templates || []).find((t) => t.id === tplId);
+      if (!student || !tpl) return;
+
+      if (student.days && student.days.length > 0) {
+        if (!confirm(`¿Reemplazar la rutina actual de ${student.name} con la plantilla "${tpl.name}"?`)) return;
+      }
+
+      student.days = structuredClone(tpl.days).map((day, idx) => ({
+        ...day,
+        id: "day-" + Date.now() + "-" + idx,
+        exercises: (day.exercises || []).map((ex, eIdx) => ({
+          ...ex,
+          uid: "assign-" + Date.now() + "-" + idx + "-" + eIdx,
+          completedSets: Array.from({ length: Math.max(1, Number(ex.sets) || 3) }, () => false)
+        }))
+      }));
+
+      saveStateAndSync("Plantilla aplicada a " + student.name);
+      renderCoachSelectedStudent();
+    }
+
+    function deleteSelectedTemplate() {
+      const tplId = document.getElementById("applyTemplateSelect")?.value;
+      if (!tplId) return;
+      if (!confirm("¿Eliminar esta plantilla guardada?")) return;
+      appState.templates = (appState.templates || []).filter((t) => t.id !== tplId);
+      saveStateAndSync("Plantilla eliminada");
+      renderCoachSelectedStudent();
+    }
+
 
     // =========================================================================
     // 7. BIBLIOTECA DE EJERCICIOS Y MULTIMEDIA (CORREGIDO)
@@ -1137,12 +1286,18 @@
       const container = document.getElementById("libraryListContainer");
       if (!container) return;
 
-      if (!appState.library.length) {
-        container.innerHTML = `<p class="muted">No hay ejercicios en la biblioteca todavía.</p>`;
+      const query = (document.getElementById("libSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = appState.library.filter((ex) =>
+        (ex.name || "").toLowerCase().includes(query) ||
+        (ex.group || "").toLowerCase().includes(query)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = `<p class="muted">${query ? "No se encontraron ejercicios con ese nombre." : "No hay ejercicios en la biblioteca todavía."}</p>`;
         return;
       }
 
-      container.innerHTML = appState.library.map((ex) => `
+      container.innerHTML = filtered.map((ex) => `
         <div class="exercise-item">
           <div class="row" style="justify-content: space-between;">
             <div>
