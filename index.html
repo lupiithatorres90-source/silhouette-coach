@@ -344,9 +344,16 @@
     </div>
 
     <div id="coachView" class="hidden">
-      <div class="tabs">
-        <button id="coachTabStudents" class="tab-btn active" onclick="switchCoachTab('students')">Alumnas y Rutinas</button>
-        <button id="coachTabLibrary" class="tab-btn" onclick="switchCoachTab('library')">Biblioteca de Ejercicios</button>
+      <div class="row" style="justify-content: space-between; margin-bottom: 16px;">
+        <div class="tabs" style="margin-bottom: 0;">
+          <button id="coachTabStudents" class="tab-btn active" onclick="switchCoachTab('students')">Alumnas y Rutinas</button>
+          <button id="coachTabLibrary" class="tab-btn" onclick="switchCoachTab('library')">Biblioteca de Ejercicios</button>
+        </div>
+        <div class="row">
+          <button type="button" class="small secondary" onclick="exportBackup()">⬇ Descargar respaldo</button>
+          <button type="button" class="small secondary" onclick="document.getElementById('importBackupInput').click()">⬆ Restaurar respaldo</button>
+          <input id="importBackupInput" type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </div>
       </div>
 
       <div id="coachStudentsPanel">
@@ -1430,6 +1437,60 @@
 
     function escapeAttr(str) {
       return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+    function exportBackup() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const fecha = new Date().toISOString().slice(0, 10);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `silhouette-coach-respaldo-${fecha}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setSyncStatus("Respaldo descargado en tu dispositivo");
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || (!Array.isArray(parsed.students) && !Array.isArray(parsed.library))) {
+            alert("El archivo seleccionado no es un respaldo válido de SILHOUETTE Coach.");
+            return;
+          }
+
+          if (!confirm(`Se cargarán ${parsed.students?.length || 0} alumnas y ${parsed.library?.length || 0} ejercicios. ¿Deseas reemplazar los datos actuales?`)) {
+            event.target.value = "";
+            return;
+          }
+
+          appState = {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            library: Array.isArray(parsed.library) ? parsed.library : [],
+            students: Array.isArray(parsed.students) ? parsed.students : [],
+            templates: Array.isArray(parsed.templates) ? parsed.templates : []
+          };
+
+          saveStateAndSync("Respaldo restaurado y sincronizado");
+          refreshActiveViews();
+          alert("Respaldo restaurado correctamente.");
+        } catch (err) {
+          alert("No se pudo leer el archivo de respaldo. Verifica que sea un archivo .json válido.");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
     }
 
     updateTimerDisplay();
