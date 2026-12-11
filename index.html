@@ -1157,17 +1157,33 @@
       const clean = (url || "").trim();
       if (!clean) return "";
 
+      function renderMediaPreview(url) {
+      const clean = (url || "").trim();
+      if (!clean) return "";
+
       const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
       if (ytMatch && ytMatch[1]) {
         const ytHost = ["www", "youtube", "com"].join(".");
-        return (`
-       
+        return `
+          <div class="media-preview">
+            <iframe src="${window.location.protocol}//${ytHost}/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>
+          </div>
+        `;
+      }
+
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
+        return `
+          <div class="media-preview">
+            <video src="${escapeAttr(clean)}" controls playsinline preload="metadata"></video>
+          </div>
+        `;
+      }
 
       const isImage =
         /\.(jpg|jpeg|png|gif|webp|avif|svg)(\?.*)?$/i.test(clean) ||
         /fitwill\.app\/api\/image|encrypted-tbn0\.gstatic\.com|bing\.com\/th\/id|s3\.amazonaws\.com/i.test(clean);
 
-      if (isImage) {´´
+      if (isImage) {
         return `
           <div class="media-preview">
             <img src="${escapeAttr(clean)}" alt="Demostración del ejercicio" loading="lazy" />
